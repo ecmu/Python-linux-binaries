@@ -1,0 +1,57 @@
+name: Linux binaries build
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+  workflow_call:           #Appel avec définition de paramètres
+    inputs:
+      version:
+        required: false
+        type: string
+        default: ''
+      debug:
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    #ubuntu bionic:
+    #runs-on: ubuntu-18.04
+    #ubuntu focal:
+    runs-on: ubuntu-20.04
+    timeout-minutes: 90  # 90 minutes max pour éviter les builds qui bloquent
+  
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+    
+      - name: Install build environment (same as Dockerfile)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes apt-utils
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes wget locales appstream build-essential cmake pkg-config
+
+      - name: Create Git tag if missing
+        if: ${{ inputs.version != '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag "${{ inputs.version }}" || true   # 'true' si le tag existe déjà
+          git push origin "${{ inputs.version }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    
+      - name: Executing binaries build
+        run: bash ./make_binaries.sh
+        env:
+          GITHUB_REF_NAME: ${{ inputs.version || github.ref_name }}
+
+      - name: Create Release
+        uses: ncipollo/release-action@v1
+        with:
+          allowUpdates: true
+          tag: ${{ inputs.version || github.ref_name }}   # ← Correction
+          name: "Release build (${{ inputs.version || github.ref_name }})"
+          artifacts: "python_binaries-*"
+          token: ${{ secrets.GITHUB_TOKEN }}

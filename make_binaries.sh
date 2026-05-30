@@ -38,7 +38,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes libbz2-dev libncurses-
 if [ ! -f "./${LOWERAPP}-${VERSION}.tar.gz" ];
 then
   wget --continue "https://github.com/python/cpython/archive/refs/tags/v${VERSION}.tar.gz" --output-document="${LOWERAPP}-${VERSION}.tar.gz"
-  rm --recursive --force "./${LOWERAPP}-${VERSION}"
+  rm --recursive --force "./cpython-${VERSION}"
 fi
 
 if [ ! -d "./cpython-${VERSION}" ];
@@ -60,7 +60,8 @@ then
   #  export TZ='America/Los_Angeles' #'Europe/Paris'
   #fi
 
-	../cpython-${VERSION}/configure --prefix=/usr --enable-shared --enable-optimizations --without-static-libpython --with-builtin-libffi
+	../cpython-${VERSION}/configure --prefix=/usr --enable-shared --enable-optimizations --without-static-libpython
+  #Note : "--with-builtin-libffi" est supprimé de la configuration car selon claude.ai, cela force l'utilisation de la libffi embarquée dans CPython, mais juste au-dessus libffi-dev est installé via apt. Ces deux options se contredisent. Sans l'option, cela utilise la libffi système (plus récente et cohérente avec la libffi.so copiée dans l'AppDir).
 	make -j$(nproc)
 
   popd
@@ -81,9 +82,10 @@ fi
 
 #=== Bundle additional libraries into AppDir
 
-cp --archive /usr/lib/x86_64-linux-gnu/libcrypto.so* "${APPDIR}/usr/lib"
-cp --archive /usr/lib/x86_64-linux-gnu/libffi.so* "${APPDIR}/usr/lib"
-cp --archive /usr/lib/x86_64-linux-gnu/libssl.so* "${APPDIR}/usr/lib"
+LIB_DIR=$(gcc -print-multiarch 2>/dev/null || echo "x86_64-linux-gnu")
+for lib in libcrypto libffi libssl; do
+  cp --archive /usr/lib/${LIB_DIR}/${lib}.so* "${APPDIR}/usr/lib"
+done
 
 #=== Create global wrapper to launch python
 
