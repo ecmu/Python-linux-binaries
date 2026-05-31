@@ -42,7 +42,7 @@ jobs:
       - name: Executing binaries build
         run: bash ./make_binaries.sh
         env:
-          GITHUB_REF_NAME: ${{ inputs.version || github.ref_name }}
+          VERSION: ${{ inputs.version || github.ref_name }}
 
       - name: Create Release
         uses: ncipollo/release-action@v1

@@ -20,14 +20,11 @@ then
   source ./env
 fi
 
-if [ "$GITHUB_REF_NAME" = "" ];
+if [ "$VERSION" = "" ];
 then
-	echo "Please define tag for this release (GITHUB_REF_NAME)"
+	echo "Please define target version for this release (VERSION env variable)"
 	exit 1
 fi
-
-#Get App version from tag, excluding suffixe "-Revision" used only for specific AppImage builds...
-export VERSION=$(echo $GITHUB_REF_NAME | cut -d'-' -f1)
 
 #=== Package installations for building
 

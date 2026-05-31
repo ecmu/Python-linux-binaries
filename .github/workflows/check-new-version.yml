@@ -40,10 +40,9 @@ jobs:
           TAG="${VERSION}"
           
           # Vérifie si une release avec ce tag existe déjà
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" \
             https://api.github.com/repos/${{ github.repository }}/releases/tags/${TAG})
-          
+
           if [ "$STATUS" = "200" ]; then
             echo "✅ La release $TAG existe déjà, rien à faire."
             echo "should_build=false" >> $GITHUB_OUTPUT
